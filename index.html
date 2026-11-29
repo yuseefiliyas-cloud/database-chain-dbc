@@ -62,14 +62,21 @@
       return totalWei.toString(16).padStart(64, "0");
     }
 
-    function padAddr(addr) {
+    funct60ion padAddr(addr) {
       return addr.toLowerCase().replace("0x", "").padStart(64, "0");
     }
 
-    async function sendTx(to, data) {
+        async function sendTx(to, data) {
       const txHash = await window.ethereum.request({
         method: "eth_sendTransaction",
-        params: [{ from: userAddr, to: to, data: data }]
+        params: [{
+          from: userAddr,
+          to: to,
+          data: data,
+          maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei priority tip for fast Sepolia inclusion
+        }]
+      });
+
       });
       setStatus("Transaction sent! Hash: " + txHash + " (Waiting for Sepolia block...)");
       for (let i = 0; i < 60; i++) {
