@@ -12,8 +12,8 @@
   - **10%** routed to buyback-and-burn reserves
 
 ## Live Sepolia Testnet Deployments
-- **DBC Genesis Token:** `0x40CA93d7e4783672f3d12c48e7260E09F3CDfd4d`
-- **SimpleDEX (AMM):** `0x7b618CEa67D5c3030304fe6A7B9d891Ea61bd7d8`
-- **FlashLoanRouter (0% Fee):** `0x148C334B3127F2D255c1d2007D78683708430D6b`
-- **StakingVault (USDC Yield):** `0x835Cea47CD6041a5C446261A225669cD5099E5E3`
-- **FounderVesting (20% Lock):** `0xf22D8b8d56C303D92CCCBC5a183c23bAA71adB3B`
+- **DBC Genesis Token:** `0xaD71CcC7947c4Fc7d9CFB374905d23392e97c27B`
+- **SimpleDEX (AMM):** `0x9522AC3162a6182CA679Cb96F8f7AE10026e75c8`
+- **FlashLoanRouter (0% Fee):** `0xCAd6d3d7665c09f568878aB2f93D21Ca6E06Daa3`
+- **StakingVault (USDC Yield):** `0xBE0C044298CD1a0AfF6Ebf6ff3E4CF53EbE1f981`
+- **FounderVesting (20% Lock):** `0xb7FE37eB1CCC20a3EF10f16b427a9e5e41500800`
