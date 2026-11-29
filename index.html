@@ -76,8 +76,6 @@
           maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei priority tip for fast Sepolia inclusion
         }]
       });
-
-      });
       setStatus("Transaction sent! Hash: " + txHash + " (Waiting for Sepolia block...)");
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 1500));
