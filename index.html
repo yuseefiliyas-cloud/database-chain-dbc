@@ -40,7 +40,7 @@
   </div>
 
   <script>
-    // 1. PASTE YOUR 4 REAL SEPOLIA CONTRACT ADDRESSES HERE:
+ // 1. PASTE YOUR 4 REAL SEPOLIA CONTRACT ADDRESSES HERE:
     const DBC_ADDR   = "0xaD71CcC7947c4Fc7d9CFB374905d23392e97c27B";
     const MUSDC_ADDR = "0x6eFb3c7900aDe0483A5e2286D4B3234c85E699dd";
     const DEX_ADDR   = "0x9522AC3162a6182CA679Cb96F8f7AE10026e75c8";
@@ -62,21 +62,21 @@
       return totalWei.toString(16).padStart(64, "0");
     }
 
-    funct60ion padAddr(addr) {
+    function padAddr(addr) {
       return addr.toLowerCase().replace("0x", "").padStart(64, "0");
     }
 
-        async function sendTx(to, data) {
+    async function sendTx(to, data) {
       const txHash = await window.ethereum.request({
         method: "eth_sendTransaction",
         params: [{
           from: userAddr,
           to: to,
           data: data,
-          maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei priority tip for fast Sepolia inclusion
+          maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei priority tip for fast confirmation
         }]
       });
-      setStatus("Transaction sent! Hash: " + txHash + " (Waiting for Sepolia block...)");
+      setStatus("Transaction sent! Hash: " + txHash + " (Confirming in ~12s...)");
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 1500));
         const receipt = await window.ethereum.request({
