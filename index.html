@@ -3,25 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Database Chain ($DBC) — Testnet DeFi Portal</title>
+  <title>Database Chain ($DBC) — Universal DeFi Portal</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0b0f19; color: #f8fafc; max-width: 720px; margin: 40px auto; padding: 0 20px; }
-    .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #334155; }
-    h1, h2 { margin-top: 0; color: #38bdf8; }
-    input { width: 100%; padding: 10px; margin: 8px 0 14px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; }
-    button { background: #0284c7; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 8px; margin-top: 6px; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0f19; color: #f8fafc; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 20px; margin-bottom: 18px; border: 1px solid #334155; }
+    h1 { font-size: 1.5rem; margin-top: 0; color: #38bdf8; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    h2 { font-size: 1.15rem; margin-top: 0; color: #38bdf8; }
+    input { width: 100%; padding: 12px; margin: 8px 0 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; }
+    button { background: #0284c7; color: white; border: none; padding: 12px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px; margin-right: 8px; margin-top: 6px; }
     button:hover { background: #0369a1; }
+    .btn-green { background: #059669; }
+    .btn-green:hover { background: #047857; }
     .badge { background: #064e3b; color: #34d399; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
-    #status { margin-top: 12px; color: #fbbf24; font-size: 14px; word-break: break-all; }
+    #status { margin-top: 12px; color: #fbbf24; font-size: 14px; line-height: 1.4; word-break: break-word; }
+    @media (max-width: 600px) { button { width: 100%; margin-right: 0; } }
   </style>
 </head>
 <body>
   <h1>Database Chain ($DBC) <span class="badge">Sepolia Testnet</span></h1>
 
   <div class="card">
-    <button id="connectBtn" onclick="connectWallet()">Connect MetaMask</button>
-    <span id="walletAddress">Not connected</span>
-    <div id="status">Ready. Click Connect MetaMask to begin.</div>
+    <button id="connectBtn" onclick="connectWallet()">Connect Wallet (Mobile & PC)</button>
+    <button class="btn-green" onclick="faucetUSDC()">Get 1,000 Free Test mUSDC</button>
+    <div style="margin-top: 10px; font-size: 14px; color: #94a3b8;">Wallet: <strong id="walletAddress" style="color: #fff;">Not connected</strong></div>
+    <div id="status">Ready. Works on Desktop Chrome/Brave & Mobile MetaMask.</div>
   </div>
 
   <div class="card">
@@ -40,13 +45,27 @@
   </div>
 
   <script>
- // 1. PASTE YOUR 4 REAL SEPOLIA CONTRACT ADDRESSES HERE:
-    const DBC_ADDR   = "0xaD71CcC7947c4Fc7d9CFB374905d23392e97c27B";
-    const MUSDC_ADDR = "0x6eFb3c7900aDe0483A5e2286D4B3234c85E699dd";
-    const DEX_ADDR   = "0x9522AC3162a6182CA679Cb96F8f7AE10026e75c8";
-    const VAULT_ADDR = "0xBE0C044298CD1a0AfF6Ebf6ff3E4CF53EbE1f981";
+    // Your Live Sepolia Contract Addresses & Vercel Domain:
+    const DBC_ADDR      = "0xaD71CcC7947c4Fc7d9CFB374905d23392e97c27B";
+    const MUSDC_ADDR    = "0x6eFb3c7900aDe0483A5e2286D4B3234c85E699dd";
+    const DEX_ADDR      = "0x9522AC3162a6182CA679Cb96F8f7AE10026e75c8";
+    const VAULT_ADDR    = "0xBE0C044298CD1a0AfF6Ebf6ff3E4CF53EbE1f981";
+    const VERCEL_DOMAIN = "database-chain-dbc-p4js.vercel.app";
 
+    let activeProvider = null;
     let userAddr = null;
+
+    // EIP-6963 Multi-Wallet Detection (Desktop & Mobile)
+    window.addEventListener("eip6963:announceProvider", (event) => {
+      if (!activeProvider) {
+        activeProvider = event.detail.provider;
+      }
+    });
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+    function getProvider() {
+      return activeProvider || window.ethereum || null;
+    }
 
     function setStatus(msg) {
       document.getElementById("status").innerText = msg;
@@ -67,19 +86,20 @@
     }
 
     async function sendTx(to, data) {
-      const txHash = await window.ethereum.request({
+      const eth = getProvider();
+      const txHash = await eth.request({
         method: "eth_sendTransaction",
         params: [{
           from: userAddr,
           to: to,
           data: data,
-          maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei priority tip for fast confirmation
+          maxPriorityFeePerGas: "0x59682f00" // 1.5 Gwei fast confirmation
         }]
       });
       setStatus("Transaction sent! Hash: " + txHash + " (Confirming in ~12s...)");
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 1500));
-        const receipt = await window.ethereum.request({
+        const receipt = await eth.request({
           method: "eth_getTransactionReceipt",
           params: [txHash]
         });
@@ -95,27 +115,48 @@
 
     async function connectWallet() {
       try {
-        if (!window.ethereum) {
-          return setStatus("MetaMask not found! Open this link in Chrome/Brave with MetaMask installed.");
+        const eth = getProvider();
+        if (!eth) {
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+          if (isMobile) {
+            setStatus("Opening inside MetaMask Mobile App...");
+            window.location.href = "https://app.link" + VERCEL_DOMAIN;
+            return;
+          }
+          return setStatus("No Web3 wallet detected. Please install MetaMask in your browser.");
         }
-        setStatus("Opening MetaMask...");
-        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+
+        setStatus("Requesting wallet connection...");
+        const accounts = await eth.request({ method: "eth_requestAccounts" });
         userAddr = String(accounts.at(0));
 
         try {
-          await window.ethereum.request({
+          await eth.request({
             method: "wallet_switchEthereumChain",
-            params: [{ chainId: "0xaa36a7" }]
+            params: [{ chainId: "0xaa36a7" }] // Sepolia
           });
         } catch (e) {
-          setStatus("Connected, please ensure MetaMask is on the Sepolia network.");
+          setStatus("Connected! Make sure your wallet network is set to Sepolia.");
         }
 
         document.getElementById("walletAddress").innerText = userAddr.slice(0, 6) + "..." + userAddr.slice(-4);
         document.getElementById("connectBtn").innerText = "Connected";
-        setStatus("Connected to Sepolia! Wallet: " + userAddr);
+        setStatus("Connected on Sepolia! Ready to swap and stake.");
       } catch (err) {
         setStatus("Connection rejected: " + (err.message || err));
+      }
+    }
+
+    // 1-Click Faucet: Calls mintMore(1000 * 10^18) on MockUSDC
+    async function faucetUSDC() {
+      try {
+        if (!userAddr) return setStatus("Tap Connect Wallet first!");
+        setStatus("Confirm in wallet to mint 1,000 free test mUSDC...");
+        const hexAmt = toHex18("1000");
+        await sendTx(MUSDC_ADDR, "0x8a0dac4a" + hexAmt);
+        setStatus("Success! 1,000 test mUSDC minted to your wallet.");
+      } catch (err) {
+        setStatus("Faucet failed: " + (err.message || err));
       }
     }
 
@@ -126,16 +167,16 @@
 
     async function buyDBC() {
       try {
-        if (!userAddr) return setStatus("Click Connect MetaMask first!");
+        if (!userAddr) return setStatus("Tap Connect Wallet first!");
         const val = document.getElementById("swapAmount").value;
         if (!val || Number(val) <= 0) return setStatus("Enter an amount greater than 0.");
         const hexAmt = toHex18(val);
         const minOut = (1n).toString(16).padStart(64, "0");
 
-        setStatus("Step 1/2: Approve mUSDC in MetaMask...");
+        setStatus("Step 1/2: Approve mUSDC in wallet...");
         await approveToken(MUSDC_ADDR, DEX_ADDR, hexAmt);
 
-        setStatus("Step 2/2: Confirm Buy $DBC (0.00% fee) in MetaMask...");
+        setStatus("Step 2/2: Confirm Buy $DBC (0.00% fee) in wallet...");
         await sendTx(DEX_ADDR, "0x35c908dd" + hexAmt + minOut);
         setStatus("Success! Bought $DBC with 0.00% fee.");
       } catch (err) {
@@ -145,16 +186,16 @@
 
     async function sellDBC() {
       try {
-        if (!userAddr) return setStatus("Click Connect MetaMask first!");
+        if (!userAddr) return setStatus("Tap Connect Wallet first!");
         const val = document.getElementById("swapAmount").value;
         if (!val || Number(val) <= 0) return setStatus("Enter an amount greater than 0.");
         const hexAmt = toHex18(val);
         const minOut = (1n).toString(16).padStart(64, "0");
 
-        setStatus("Step 1/2: Approve $DBC in MetaMask...");
+        setStatus("Step 1/2: Approve $DBC in wallet...");
         await approveToken(DBC_ADDR, DEX_ADDR, hexAmt);
 
-        setStatus("Step 2/2: Confirm Sell $DBC (0.10% fee in mUSDC) in MetaMask...");
+        setStatus("Step 2/2: Confirm Sell $DBC (0.10% fee in mUSDC) in wallet...");
         await sendTx(DEX_ADDR, "0xa8b7a6b2" + hexAmt + minOut);
         setStatus("Success! Sold $DBC and routed mUSDC yield to Staking Vault.");
       } catch (err) {
@@ -164,7 +205,7 @@
 
     async function stakeDBC() {
       try {
-        if (!userAddr) return setStatus("Click Connect MetaMask first!");
+        if (!userAddr) return setStatus("Tap Connect Wallet first!");
         const val = document.getElementById("stakeAmount").value;
         if (!val || Number(val) <= 0) return setStatus("Enter a stake amount greater than 0.");
         const hexAmt = toHex18(val);
@@ -172,7 +213,7 @@
         setStatus("Step 1/2: Approve $DBC for Staking Vault...");
         await approveToken(DBC_ADDR, VAULT_ADDR, hexAmt);
 
-        setStatus("Step 2/2: Confirm Stake $DBC in MetaMask...");
+        setStatus("Step 2/2: Confirm Stake $DBC in wallet...");
         await sendTx(VAULT_ADDR, "0xa694fc3a" + hexAmt);
         setStatus("Success! $DBC staked in Vault.");
       } catch (err) {
@@ -182,8 +223,9 @@
 
     async function checkRewards() {
       try {
-        if (!userAddr) return setStatus("Click Connect MetaMask first!");
-        const res = await window.ethereum.request({
+        if (!userAddr) return setStatus("Tap Connect Wallet first!");
+        const eth = getProvider();
+        const res = await eth.request({
           method: "eth_call",
           params: [{ to: VAULT_ADDR, data: "0x31d7a262" + padAddr(userAddr) }, "latest"]
         });
@@ -192,20 +234,3 @@
         const frac = (wei % (10n ** 18n)).toString().padStart(18, "0").slice(0, 6);
         setStatus("Pending mUSDC Yield: " + whole + "." + frac + " mUSDC");
       } catch (err) {
-        setStatus("Check failed: " + (err.message || err));
-      }
-    }
-
-    async function claimYield() {
-      try {
-        if (!userAddr) return setStatus("Click Connect MetaMask first!");
-        setStatus("Confirm Claim mUSDC in MetaMask...");
-        await sendTx(VAULT_ADDR, "0x372500ab");
-        setStatus("Success! mUSDC yield claimed to your wallet.");
-      } catch (err) {
-        setStatus("Claim failed: " + (err.message || err));
-      }
-    }
-  </script>
-</body>
-</html>
